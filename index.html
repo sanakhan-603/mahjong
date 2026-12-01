@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sigmagel Mahjong Tracker</title>
+<meta name="description" content="Mahjong score keeper and hand tracker for American mahjong. Works offline.">
+<meta name="theme-color" content="#F5F2EA">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mahjong">
+<style>
+:root{
+  --bg:#F4F1EA;--card:#FFFFFF;--text:#2F3A32;--muted:#7D867B;--accent:#7C9A7E;--accent-2:#5E7D61;--on-accent:#FFFFFF;
+  --soft:#E4ECE0;--border:#E9E4D9;--danger:#C0675A;
+  --hm1:#7C9A7E45;--hm2:#7C9A7E75;--hm3:#7C9A7EB0;--hm4:#7C9A7E;
+  --shadow:0 1px 2px rgba(40,40,30,.04),0 6px 18px rgba(40,40,30,.05);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --nav-h:64px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.4;-webkit-font-smoothing:antialiased;min-height:100vh;
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 90px);-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font-family:inherit;color:inherit}
+#app{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) 18px 0}
+h1{font-family:var(--serif);font-weight:600;font-size:27px;line-height:1.15;margin:0;letter-spacing:-.01em}
+h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700;margin:26px 4px 10px}
+h3{font-family:var(--serif);font-size:22px;font-weight:600;margin:0}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:2px 2px 16px}
+.eyebrow{font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent-2);font-weight:800;margin-bottom:5px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:16px;box-shadow:var(--shadow)}
+.muted{color:var(--muted)}.small{font-size:13.5px}.center{text-align:center}
+.icon-btn{width:40px;height:40px;flex:none;border-radius:12px;border:0;background:transparent;color:var(--text);font-size:24px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.icon-btn:active{background:var(--soft)}.icon-btn:disabled{opacity:.2}
+.round-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--border);background:var(--card);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);color:var(--text)}
+.round-btn svg{width:20px;height:20px}
+.datenav{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:6px;box-shadow:var(--shadow)}
+.dn-mid{text-align:center}.dn-l{font-weight:700}.dn-s{font-size:12.5px;color:var(--muted)}
+.link-btn{display:block;margin:8px auto 0;background:none;border:0;color:var(--accent-2);font-weight:700;font-size:14px;cursor:pointer;padding:4px 8px}
+.progress{display:flex;gap:16px;align-items:center;margin-top:14px}
+.ring{width:84px;height:84px;flex:none;position:relative}
+.ring svg{transform:rotate(-90deg);display:block}
+.ring circle{transition:stroke-dashoffset .5s ease}
+.ring .num{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:19px}
+.p-title{font-weight:750;font-size:17px}
+.quote{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:15px;margin-top:5px;line-height:1.35}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px;margin:16px -2px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--border);background:var(--card);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:650;cursor:pointer;color:var(--text)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.list{display:grid;gap:10px}
+@media (min-width:700px){.list.two{grid-template-columns:1fr 1fr}}
+.habit{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:10px;box-shadow:var(--shadow)}
+.habit.rest{opacity:.55}
+.h-main{flex:1;min-width:0;display:flex;align-items:center;gap:12px;background:none;border:0;padding:0;text-align:left;font:inherit;cursor:pointer}
+.h-emoji{width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;font-size:24px}
+.h-txt{min-width:0;display:flex;flex-direction:column;gap:2px}
+.h-name{font-weight:680;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is-done .h-name{color:var(--muted)}
+.h-sub{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.check{width:44px;height:44px;flex:none;border-radius:50%;border:2.5px solid var(--hc);color:var(--hc);display:grid;place-items:center;font-weight:800;font-size:13px;cursor:pointer;transition:transform .12s,background .2s;padding:0}
+.check:active{transform:scale(.88)}
+.is-done .check{background:var(--hc)!important;color:#fff}
+.check svg{width:22px;height:22px}
+.mini{width:30px;height:30px;flex:none;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.fab{position:fixed;right:max(18px,calc(50% - 342px));bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 18px);width:58px;height:58px;border-radius:20px;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer;z-index:15}
+.fab svg{width:26px;height:26px}
+.fab:active{transform:scale(.94)}
+.banner{display:flex;gap:12px;align-items:flex-start;background:var(--soft);border-radius:16px;padding:12px 14px;margin:0 0 14px;font-size:14px;line-height:1.4}
+.banner .bi{font-size:22px;line-height:1}
+.banner b{display:block;margin-bottom:2px}
+.banner .x{margin-left:auto;background:none;border:0;font-size:18px;color:var(--muted);cursor:pointer;padding:0 2px}
+.banner .btn{margin-top:8px;padding:9px 14px;width:auto;font-size:14px}
+.empty{text-align:center;padding:30px 16px}
+.empty .big{font-size:46px;margin-bottom:6px}
+.empty p{color:var(--muted);margin:6px 0 16px}
+/* nav */
+#nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--border);padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:20}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){#nav{background:color-mix(in srgb,var(--card) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}}
+#nav .in{display:flex;max-width:720px;margin:0 auto}
+#nav button{flex:1;background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:650;padding:5px 0;cursor:pointer}
+#nav svg{width:24px;height:24px}
+#nav button.on{color:var(--accent-2)}
+#nav button.on svg{stroke-width:2.3}
+/* sheet */
+.sheet-wrap{position:fixed;inset:0;z-index:50}
+.sheet-wrap[hidden]{display:none}
+.overlay{position:absolute;inset:0;background:rgba(20,22,18,.38);opacity:0;transition:opacity .25s}
+.sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;max-height:92vh;max-height:92dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--bg);border-radius:26px 26px 0 0;padding:8px 18px calc(26px + env(safe-area-inset-bottom));transform:translateY(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.open .overlay{opacity:1}.open .sheet{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--border);margin:4px auto 12px}
+@media (min-width:700px){
+  .sheet{top:50%;bottom:auto;border-radius:26px;transform:translateY(-46%);opacity:0;transition:transform .25s,opacity .2s;max-height:88vh}
+  .open .sheet{transform:translateY(-50%);opacity:1}
+  .grab{display:none}
+}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+/* forms */
+.fl{display:block;font-size:12px;font-weight:800;color:var(--muted);margin:18px 2px 8px;text-transform:uppercase;letter-spacing:.08em}
+.in{width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+.in:focus{border-color:var(--accent)}
+textarea.in{min-height:140px;resize:vertical;line-height:1.5}
+.emoji-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.emoji-grid button{aspect-ratio:1;border-radius:12px;border:1.5px solid transparent;background:var(--card);font-size:22px;cursor:pointer;padding:0}
+.emoji-grid button.on{border-color:var(--accent);background:var(--soft)}
+.swatches{display:flex;flex-wrap:wrap;gap:12px}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--border);cursor:pointer;padding:0}
+.sw.on{box-shadow:0 0 0 2.5px var(--text)}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;border:0;background:transparent;padding:10px 4px;border-radius:10px;font-size:14px;font-weight:650;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:var(--shadow)}
+.days{display:flex;gap:6px;margin-top:10px;justify-content:space-between}
+.days button{flex:1;max-width:46px;aspect-ratio:1;border-radius:50%;border:1px solid var(--border);background:var(--card);font-weight:700;font-size:13px;color:var(--muted);cursor:pointer;padding:0}
+.days button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.stepper{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:6px;margin-top:10px}
+.stepper button{width:42px;height:42px;border-radius:10px;border:0;background:var(--soft);font-size:22px;cursor:pointer}
+.stepper .v{flex:1;text-align:center;font-weight:700}
+.row{display:flex;gap:10px;align-items:center}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:16px;border:0;background:var(--accent);color:var(--on-accent);font-weight:750;font-size:16px;cursor:pointer;margin-top:12px}
+.btn:active{opacity:.85}
+.btn.ghost{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn.danger{background:var(--card);color:var(--danger);border:1px solid var(--border)}
+.btn.red{background:var(--danger);color:#fff}
+.btn-row{display:flex;gap:10px}.btn-row .btn{flex:1}
+.hint{font-size:13px;color:var(--muted);margin:8px 2px 0;line-height:1.4}
+.tpl-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tpl{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;border:1.5px solid var(--border);background:var(--card);font-size:14px;font-weight:600;text-align:left;cursor:pointer;min-width:0}
+.tpl span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tpl.on{border-color:var(--accent);background:var(--soft)}
+/* stats */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:700px){.stat-grid.four{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.stat .v{font-size:26px;font-weight:700;font-family:var(--serif);line-height:1.1}
+.stat .k{font-size:12.5px;color:var(--muted);font-weight:650;margin-top:3px}
+.chart{width:100%;height:auto;display:block}
+.hb-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);background:none;border-left:0;border-right:0;border-top:0;width:100%;text-align:left;font:inherit;cursor:pointer}
+.hb-row:last-child{border-bottom:0}
+.hb-row .h-emoji{width:38px;height:38px;font-size:19px;border-radius:12px}
+.pbar{height:7px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:6px}.pbar i{display:block;height:100%;border-radius:4px}
+.hm-wrap{overflow-x:auto;padding-bottom:6px;-webkit-overflow-scrolling:touch}
+.hm{display:flex;gap:3px;width:max-content}
+.hm-col{display:flex;flex-direction:column;gap:3px}
+.hm-m{height:14px;font-size:10px;color:var(--muted);white-space:nowrap;width:12px;overflow:visible}
+.hm-c{display:block;width:12px;height:12px;border-radius:3px;background:var(--soft)}
+.hm-c.l1{background:var(--hm1)}.hm-c.l2{background:var(--hm2)}.hm-c.l3{background:var(--hm3)}.hm-c.l4{background:var(--hm4)}
+.hm-c.nd{opacity:.4}.hm-c.empty{background:transparent}
+.hm-legend{display:flex;align-items:center;gap:4px;justify-content:flex-end;font-size:11px;color:var(--muted);margin-top:6px}
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head b{font-family:var(--serif);font-size:18px;font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dw{font-size:11px;text-align:center;color:var(--muted);font-weight:800;padding-bottom:2px}
+.cal button{aspect-ratio:1;border-radius:12px;border:1px solid var(--border);background:var(--card);font-size:14px;font-weight:650;cursor:pointer;padding:0;color:var(--text)}
+.cal button.done{background:var(--cc);border-color:var(--cc);color:#fff}
+.cal button.part{background:var(--cc-soft)}
+.cal button.nd{opacity:.45;border-style:dashed}
+.cal button.fut{opacity:.3;cursor:default}
+.cal button.tod{box-shadow:inset 0 0 0 2px var(--text)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:12.5px;font-weight:650;padding:5px 10px;border-radius:999px;background:var(--soft);color:var(--text)}
+/* prayer */
+.p-row{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);cursor:pointer;text-align:left;font:inherit;--hc:var(--accent)}
+.p-row .pn{flex:1;font-weight:680;font-size:16.5px}
+.p-row.is-done .pn{color:var(--muted)}
+.p-row .check{width:38px;height:38px}
+.week-grid{display:grid;grid-template-columns:minmax(70px,1fr) repeat(7,minmax(26px,36px));gap:9px 4px;align-items:center;font-size:13.5px}
+.week-grid .wh{text-align:center;font-size:11px;font-weight:800;color:var(--muted)}
+.week-grid .wh.t{color:var(--accent-2)}
+.week-grid .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.dot{width:22px;height:22px;border-radius:50%;background:var(--soft);margin:auto}.dot.on{background:var(--accent)}
+.preset{display:flex;align-items:center;gap:14px;width:100%;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:14px;box-shadow:var(--shadow);text-align:left;font:inherit;cursor:pointer;margin-bottom:10px}
+.preset .pe{font-size:28px;width:48px;height:48px;border-radius:14px;background:var(--soft);display:grid;place-items:center;flex:none}
+.preset b{display:block}
+.edit-item{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+/* journal */
+.moods{display:flex;justify-content:space-between;gap:4px}
+.mood{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border-radius:16px;border:1.5px solid transparent;background:transparent;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+.mood span{font-size:30px;line-height:1.1;filter:grayscale(.7);opacity:.65;transition:.15s}
+.mood.on{background:var(--soft);border-color:var(--accent);color:var(--text)}
+.mood.on span{filter:none;opacity:1;transform:scale(1.12)}
+.mcal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.mcal .c{aspect-ratio:1;border-radius:10px;background:var(--soft);display:grid;place-items:center;font-size:17px;position:relative}
+.mcal .c small{position:absolute;top:2px;left:5px;font-size:9px;color:var(--muted);font-weight:700}
+.mcal .c.blank{background:transparent}
+.mcal .dw{font-size:11px;text-align:center;color:var(--muted);font-weight:800}
+.note-item{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--border);padding:12px 0;font:inherit;cursor:pointer}
+.note-item:last-child{border-bottom:0}
+.note-item .nd{font-size:12.5px;color:var(--muted);font-weight:700}
+.note-item .nt{margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.saved{font-size:12px;color:var(--muted);text-align:right;margin-top:6px;min-height:16px}
+/* settings */
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.theme{border:2px solid var(--border);border-radius:16px;padding:8px;background:var(--card);cursor:pointer;font-size:13px;font-weight:650}
+.theme.on{border-color:var(--accent-2)}
+.theme .tp{height:38px;border-radius:10px;margin-bottom:6px;display:flex;overflow:hidden;border:1px solid rgba(0,0,0,.06)}
+.theme .tp i{flex:1}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.set-row:last-child{border-bottom:0}
+.set-row .h-emoji{width:36px;height:36px;font-size:18px;border-radius:11px}
+.set-row .grow{flex:1;min-width:0}
+.set-row .grow b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:650}
+.sm-btn{border:1px solid var(--border);background:var(--card);border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700;cursor:pointer;color:var(--text)}
+.steps{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.6}
+/* toast & confetti */
+#toast{position:fixed;left:50%;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 26px);transform:translate(-50%,16px);background:var(--text);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:650;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+.confetti{position:fixed;top:-12px;width:8px;height:13px;border-radius:2px;z-index:95;pointer-events:none;animation:fall 1.7s cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes fall{to{transform:translateY(108vh) rotate(760deg)}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}*{transition:none!important}}
+.welcome-logo{width:84px;height:84px;border-radius:22px;display:block;margin:6px auto 12px;box-shadow:var(--shadow)}
+</style>
+<style>
+.score-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.pcard{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:14px 12px;box-shadow:var(--shadow);text-align:center;position:relative}
+.pcard .av{width:42px;height:42px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:17px}
+.pcard .pn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .pts{font-family:var(--serif);font-size:30px;font-weight:700;line-height:1.1;margin-top:2px}
+.pcard .money{font-size:13px;color:var(--muted);font-weight:650}
+.pcard.lead{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset,var(--shadow)}
+.badge{position:absolute;top:8px;right:8px;font-size:10.5px;font-weight:800;letter-spacing:.05em;background:var(--soft);color:var(--accent-2);padding:3px 7px;border-radius:999px}
+.pos{color:#3E8E5A}.neg{color:var(--danger)}
+.big-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:18px;border-radius:18px;border:0;background:var(--accent);color:var(--on-accent);font-weight:800;font-size:17px;cursor:pointer;margin-top:14px;box-shadow:0 8px 22px rgba(0,0,0,.12)}
+.big-btn svg{width:22px;height:22px}
+.game{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)}
+.game:last-child{border-bottom:0}
+.game .gn{width:30px;height:30px;border-radius:9px;background:var(--soft);display:grid;place-items:center;font-weight:800;font-size:13px;color:var(--accent-2);flex:none}
+.game .gt{flex:1;min-width:0}
+.game .gt b{display:block}
+.game .gt span{font-size:12.5px;color:var(--muted)}
+.vals{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.vals button{padding:12px 0;border-radius:12px;border:1px solid var(--border);background:var(--card);font-weight:750;font-size:15px;cursor:pointer}
+.vals button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.preview{background:var(--soft);border-radius:16px;padding:12px 14px;margin-top:16px;font-size:14px}
+.preview .pr{display:flex;justify-content:space-between;padding:3px 0}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 14px;margin-top:10px;cursor:pointer}
+.switch .tg{width:46px;height:28px;border-radius:999px;background:var(--border);position:relative;flex:none;transition:.2s}
+.switch .tg::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on .tg{background:var(--accent)}.switch.on .tg::after{left:21px}
+.transfer{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--border);font-size:15.5px}
+.transfer:last-child{border-bottom:0}
+.transfer .amt{margin-left:auto;font-weight:800}
+.sec{padding:12px 0;border-bottom:1px solid var(--border)}
+.sec:last-child{border-bottom:0}
+.sec .row{justify-content:space-between}
+.sec b{font-weight:700}
+.sec .note{font-size:13px;color:var(--muted);margin-top:4px;white-space:pre-wrap}
+.player-in{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.player-in .dot{width:14px;height:14px;border-radius:50%;flex:none}
+</style>
+
+</head>
+<body>
+<div id="app"><main id="view"></main></div>
+
+<nav id="nav" aria-label="Main">
+  <div class="in">
+    <button data-action="tab" data-tab="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><circle cx="12" cy="12" r="3"/></svg>Play</button>
+    <button data-action="tab" data-tab="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>My Card</button>
+    <button data-action="tab" data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg>Stats</button>
+    <button data-action="tab" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+    <button data-action="tab" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Settings</button>
+  </div>
+</nav>
+
+<div id="sheetWrap" class="sheet-wrap" hidden>
+  <div class="overlay" data-action="close-sheet"></div>
+  <div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+(function () {
+'use strict';
+var KEY = 'sigmagel_mahjong_v1';
+var THEMES = {
+  jade:      { name:'Jade',       v:{bg:'#F5F2EA',card:'#FFFFFF',text:'#1F3A2E',muted:'#6F7F75',accent:'#2F7D5B','accent-2':'#1F6347','on-accent':'#FFFFFF',soft:'#E1EEE6',border:'#E6E1D5'} },
+  blush:     { name:'Blush',      v:{bg:'#FBF3F1',card:'#FFFFFF',text:'#3D2E30',muted:'#8E7A7C',accent:'#C9707D','accent-2':'#A8505E','on-accent':'#FFFFFF',soft:'#F7E1E3',border:'#F0E2DF'} },
+  lavender:  { name:'Lavender',   v:{bg:'#F5F3FA',card:'#FFFFFF',text:'#322E40',muted:'#847F95',accent:'#8B79C2','accent-2':'#6B58A6','on-accent':'#FFFFFF',soft:'#E9E4F5',border:'#E6E2EF'} },
+  ocean:     { name:'Ocean',      v:{bg:'#F1F5F7',card:'#FFFFFF',text:'#23343D',muted:'#728690',accent:'#3F86A6','accent-2':'#2C6B88','on-accent':'#FFFFFF',soft:'#DDEBF1',border:'#E0E8EC'} },
+  ruby:      { name:'Ruby',       v:{bg:'#F8F1EC',card:'#FFFDFA',text:'#3A2320',muted:'#8E766E',accent:'#B4413A','accent-2':'#93302A','on-accent':'#FFFFFF',soft:'#F3DEDA',border:'#ECDCD4'} },
+  midnight:  { name:'Midnight', dark:true, v:{bg:'#13181A',card:'#1D2427',text:'#E8ECE8',muted:'#97A29A',accent:'#5DBB8D','accent-2':'#86D3AC','on-accent':'#10201A',soft:'#25322C',border:'#2B3236'} }
+};
+var PCOL = ['#2F7D5B','#C9707D','#3F86A6','#D49A3A','#8B79C2','#B4413A'];
+var VALUES = [25,30,35,40,45,50,55,60,65,75];
+var DEFAULT_SECTIONS = ['Year Hands','2468','Any Like Numbers','Quints','Consecutive Run','13579','Winds & Dragons','369','Singles & Pairs'];
+var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+var PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+var PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+var MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+var $ = function (s) { return document.querySelector(s); };
+var view = $('#view');
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function dstr(ts) { var d = new Date(ts); return MON[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
+function money(points, stake) { var v = points * stake; var s = (v < 0 ? '-' : '') + '$' + Math.abs(v).toFixed(2); return s; }
+function sign(n) { return (n > 0 ? '+' : '') + n; }
+var isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function isStandalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+
+function defaults() {
+  return { v: 1, settings: { theme: 'jade', stake: 0.01, useMoney: true, names: [], installHintHidden: false, onboarded: false },
+    sections: DEFAULT_SECTIONS.map(function (n) { return { id: 's' + uid(), name: n, note: '' }; }),
+    sessions: [], activeId: null };
+}
+function load() { try { var r = localStorage.getItem(KEY); if (r) { var d = JSON.parse(r); var b = defaults(); d.settings = Object.assign({}, b.settings, d.settings || {}); d.sections = d.sections || b.sections; d.sessions = d.sessions || []; return d; } } catch (e) {} return defaults(); }
+var S = load();
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Could not save. Storage may be full.'); } }
+
+var tab = 'play', sheetMode = null, rec = null, setup = null, confirmData = null, secEdit = null, histView = null, deferredPrompt = null, statsYear = 'all';
+
+function active() { return S.sessions.filter(function (s) { return s.id === S.activeId; })[0] || null; }
+function pname(sess, id) { var p = sess.players.filter(function (x) { return x.id === id; })[0]; return p ? p.name : '?'; }
+function pcol(sess, id) { var i = sess.players.findIndex(function (x) { return x.id === id; }); return PCOL[i % PCOL.length]; }
+function secName(id) { var s = S.sections.filter(function (x) { return x.id === id; })[0]; return s ? s.name : ''; }
+
+/* ---------- scoring ---------- */
+function computePay(sess, g) {
+  var pay = {}; sess.players.forEach(function (p) { pay[p.id] = 0; });
+  if (g.how === 'wall' || !g.winner) return pay;
+  var base = g.value * (g.jokerless ? 2 : 1);
+  sess.players.forEach(function (p) {
+    if (p.id === g.winner) return;
+    var amt = g.how === 'self' ? base * 2 : (p.id === g.discarder ? base * 2 : base);
+    pay[p.id] -= amt; pay[g.winner] += amt;
+  });
+  return pay;
+}
+function totals(sess) {
+  var t = {}; sess.players.forEach(function (p) { t[p.id] = 0; });
+  sess.games.forEach(function (g) { for (var k in g.pay) t[k] = (t[k] || 0) + g.pay[k]; });
+  return t;
+}
+function settle(sess) {
+  var t = totals(sess), cred = [], debt = [];
+  for (var k in t) { if (t[k] > 0) cred.push({ id: k, a: t[k] }); else if (t[k] < 0) debt.push({ id: k, a: -t[k] }); }
+  cred.sort(function (a, b) { return b.a - a.a; }); debt.sort(function (a, b) { return b.a - a.a; });
+  var out = [], i = 0, j = 0;
+  while (i < debt.length && j < cred.length) {
+    var m = Math.min(debt[i].a, cred[j].a);
+    out.push({ from: debt[i].id, to: cred[j].id, pts: m });
+    debt[i].a -= m; cred[j].a -= m;
+    if (!debt[i].a) i++; if (!cred[j].a) j++;
+  }
+  return out;
+}
+
+/* ---------- theme ---------- */
+function applyTheme() {
+  var t = THEMES[S.settings.theme] || THEMES.jade, r = document.documentElement.style;
+  for (var k in t.v) r.setProperty('--' + k, t.v[k]);
+  r.setProperty('color-scheme', t.dark ? 'dark' : 'light');
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t.v.bg);
+}
+function header(title, right) { return '<header class="top"><div><div class="eyebrow">Sigmagel Mahjong</div><h1>' + title + '</h1></div>' + (right || '') + '</header>'; }
+function installBanner() {
+  if (isStandalone() || S.settings.installHintHidden) return '';
+  if (isIOS) return '<div class="banner"><div class="bi">📲</div><div><b>Add to your Home Screen</b>In Safari tap <b style="display:inline">Share</b>, then <b style="display:inline">“Add to Home Screen”</b>. Works offline at the table.</div><button class="x" data-action="hide-install" aria-label="Dismiss">×</button></div>';
+  if (deferredPrompt) return '<div class="banner"><div class="bi">📲</div><div><b>Install the app</b>Works offline, opens full-screen.<br><button class="btn" data-action="install">Install</button></div><button class="x" data-action="hide-install" aria-label="Dismiss">×</button></div>';
+  return '';
+}
+
+/* ---------- PLAY ---------- */
+function scoreboard(sess, showMoney) {
+  var t = totals(sess), max = Math.max.apply(null, sess.players.map(function (p) { return t[p.id]; }));
+  var dealer = sess.players[sess.games.length % sess.players.length];
+  return '<div class="score-grid">' + sess.players.map(function (p, i) {
+    var v = t[p.id], lead = sess.games.length && v === max && v > 0;
+    return '<div class="pcard' + (lead ? ' lead' : '') + '">' + (dealer.id === p.id && !sess.ended ? '<span class="badge">EAST</span>' : '') +
+      '<div class="av" style="background:' + PCOL[i % PCOL.length] + '">' + esc(p.name.charAt(0).toUpperCase()) + '</div>' +
+      '<div class="pn">' + esc(p.name) + '</div><div class="pts ' + (v > 0 ? 'pos' : v < 0 ? 'neg' : '') + '">' + sign(v) + '</div>' +
+      (showMoney ? '<div class="money">' + money(v, sess.stake) + '</div>' : '<div class="money">points</div>') + '</div>';
+  }).join('') + '</div>';
+}
+function gameLine(sess, g, n) {
+  var txt, sub = [];
+  if (g.how === 'wall') { txt = 'Wall game'; sub.push('No winner'); }
+  else {
+    txt = esc(pname(sess, g.winner)) + ' won ' + g.value;
+    sub.push(g.how === 'self' ? 'Self-picked' : 'Discard by ' + esc(pname(sess, g.discarder)));
+    if (g.jokerless) sub.push('Jokerless');
+    if (g.section) sub.push(esc(secName(g.section)));
+    sub.push('+' + g.pay[g.winner] + ' pts');
+  }
+  return '<div class="game"><div class="gn">' + n + '</div><div class="gt"><b>' + txt + '</b><span>' + sub.join(' · ') + '</span></div>' +
+    (sess.ended ? '' : '<button class="sm-btn" data-action="del-game" data-id="' + g.id + '" aria-label="Delete hand">✕</button>') + '</div>';
+}
+function vPlay() {
+  var sess = active(), html = header(sess ? 'Game Night' : 'Ready to play?', '<button class="round-btn" data-action="tab" data-tab="settings" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>');
+  html += installBanner();
+  if (!sess) {
+    var last = S.sessions.filter(function (s) { return s.ended; }).slice(-1)[0];
+    html += '<div class="card empty" style="margin-top:6px"><div class="big">🀄</div><h3>Start a game night</h3><p>Add your players and the app keeps score, pays out every hand, and settles up at the end.</p><button class="btn" data-action="new-session">' + PLUS.replace('<svg', '<svg width="20" height="20"') + ' New game night</button>' +
+      (last ? '<button class="btn ghost" data-action="rematch">↻ Rematch with ' + esc(last.players.map(function (p) { return p.name; }).join(', ')) + '</button>' : '') + '</div>';
+    html += '<h2>How scoring works</h2><div class="card small" style="line-height:1.6">• <b>Win from a discard:</b> the discarder pays double, the others pay the hand value.<br>• <b>Self-picked:</b> everyone pays double.<br>• <b>Jokerless:</b> all payments double again.<br>• <b>Wall game:</b> nobody pays.</div>';
+    return html;
+  }
+  var useM = S.settings.useMoney && sess.stake > 0;
+  html += '<div class="small muted" style="margin:-8px 4px 0">' + dstr(sess.date) + ' · ' + sess.games.length + ' hand' + (sess.games.length === 1 ? '' : 's') + (useM ? ' · ' + Math.round(sess.stake * 100) + '¢ per point' : '') + '</div>';
+  html += scoreboard(sess, useM);
+  html += '<button class="big-btn" data-action="record">' + PLUS + ' Record a hand</button>';
+  if (sess.games.length) html += '<h2>Hands played</h2><div class="card" style="padding:4px 16px">' + sess.games.slice().reverse().map(function (g, i) { return gameLine(sess, g, sess.games.length - i); }).join('') + '</div>';
+  html += '<div class="btn-row" style="margin-top:6px"><button class="btn ghost" data-action="settle">💰 Settle up</button><button class="btn danger" data-action="end-session">End game night</button></div>';
+  return html;
+}
+
+/* ---------- MY CARD ---------- */
+function yearOf(ts) { return new Date(ts).getFullYear(); }
+function vCard() {
+  var html = header('My Card', '<button class="round-btn" data-action="edit-sections" aria-label="Edit sections">' + PEN + '</button>');
+  var y = new Date().getFullYear(), countsAll = {}, countsY = {};
+  S.sessions.forEach(function (s) { s.games.forEach(function (g) { if (!g.section) return; countsAll[g.section] = (countsAll[g.section] || 0) + 1; if (yearOf(g.ts) === y) countsY[g.section] = (countsY[g.section] || 0) + 1; }); });
+  var covered = S.sections.filter(function (s) { return countsY[s.id]; }).length;
+  html += '<div class="card progress"><div style="font-size:40px">🀄</div><div><div class="p-title">' + covered + ' of ' + S.sections.length + ' sections won in ' + y + '</div><div class="quote">Can you win a hand from every section of your card this year?</div></div></div>';
+  var max = Math.max(1, Math.max.apply(null, S.sections.map(function (s) { return countsAll[s.id] || 0; })));
+  html += '<h2>Sections</h2><div class="card" style="padding:4px 16px">' + S.sections.map(function (s) {
+    var a = countsAll[s.id] || 0, b = countsY[s.id] || 0;
+    return '<div class="sec"><div class="row"><b>' + (b ? '✅ ' : '') + esc(s.name) + '</b><span class="small muted">' + b + ' this year · ' + a + ' total</span></div><div class="pbar"><i style="width:' + (a / max * 100) + '%;background:var(--accent)"></i></div>' + (s.note ? '<div class="note">' + esc(s.note) + '</div>' : '') + '</div>';
+  }).join('') + '</div>';
+  html += '<p class="hint">Tip: rename the sections to match your current card, and add your own notes for the hands you are practicing. When you record a winning hand, pick its section to fill this page.</p>';
+  return html;
+}
+
+/* ---------- STATS ---------- */
+function vStats() {
+  var html = header('Stats'), years = {};
+  S.sessions.forEach(function (s) { years[yearOf(s.date)] = 1; });
+  var ys = Object.keys(years).sort().reverse();
+  html += '<div class="seg"><button class="' + (statsYear === 'all' ? 'on' : '') + '" data-action="stats-year" data-v="all">All time</button>' + ys.slice(0, 2).map(function (y) { return '<button class="' + (String(statsYear) === y ? 'on' : '') + '" data-action="stats-year" data-v="' + y + '">' + y + '</button>'; }).join('') + '</div>';
+  var P = {}, nights = 0, hands = 0, walls = 0, valSum = 0, wins = 0, biggest = null;
+  S.sessions.forEach(function (s) {
+    if (statsYear !== 'all' && String(yearOf(s.date)) !== String(statsYear)) return;
+    nights++; var t = totals(s);
+    s.players.forEach(function (p) { var k = p.name.trim().toLowerCase(); var o = P[k] || (P[k] = { name: p.name, nights: 0, hands: 0, wins: 0, self: 0, jl: 0, pts: 0, money: 0 }); o.nights++; o.pts += t[p.id]; o.money += t[p.id] * s.stake; o.hands += s.games.length; });
+    s.games.forEach(function (g) {
+      hands++; if (g.how === 'wall') { walls++; return; }
+      wins++; valSum += g.value; var w = P[pname(s, g.winner).trim().toLowerCase()];
+      if (w) { w.wins++; if (g.how === 'self') w.self++; if (g.jokerless) w.jl++; }
+      var got = g.pay[g.winner]; if (!biggest || got > biggest.got) biggest = { got: got, name: pname(s, g.winner), v: g.value, ts: g.ts };
+    });
+  });
+  if (!nights) return html + '<div class="card empty" style="margin-top:16px"><div class="big">📊</div><h3>No games yet</h3><p>Play a game night and your stats will appear here.</p></div>';
+  html += '<div class="stat-grid four" style="margin-top:14px"><div class="stat"><div class="v">' + nights + '</div><div class="k">Game nights</div></div><div class="stat"><div class="v">' + hands + '</div><div class="k">Hands played</div></div>' +
+    '<div class="stat"><div class="v">' + (wins ? Math.round(valSum / wins) : 0) + '</div><div class="k">Avg hand value</div></div><div class="stat"><div class="v">' + walls + '</div><div class="k">Wall games</div></div></div>';
+  if (biggest) html += '<div class="card" style="margin-top:10px"><div class="small muted">🏆 Biggest win</div><div class="p-title">' + esc(biggest.name) + ' · +' + biggest.got + ' pts</div><div class="small muted">' + biggest.v + '-point hand · ' + dstr(biggest.ts) + '</div></div>';
+  var list = Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return b.wins - a.wins || b.pts - a.pts; });
+  html += '<h2>Players</h2><div class="card" style="padding:4px 16px">' + list.map(function (o, i) {
+    var wr = o.hands ? Math.round(o.wins / o.hands * 100) : 0;
+    return '<div class="sec"><div class="row"><b>' + (i === 0 ? '👑 ' : '') + esc(o.name) + '</b><span class="small ' + (o.pts >= 0 ? 'pos' : 'neg') + '" style="font-weight:800">' + sign(o.pts) + ' pts' + (S.settings.useMoney ? ' · ' + (o.money < 0 ? '-' : '') + '$' + Math.abs(o.money).toFixed(2) : '') + '</span></div>' +
+      '<div class="pbar"><i style="width:' + wr + '%;background:' + PCOL[i % PCOL.length] + '"></i></div><div class="small muted" style="margin-top:4px">' + o.wins + (o.wins === 1 ? ' win' : ' wins') + ' of ' + o.hands + ' hands (' + wr + '%) · ' + o.self + ' self-picked · ' + o.jl + ' jokerless · ' + o.nights + (o.nights === 1 ? ' night' : ' nights') + '</div></div>';
+  }).join('') + '</div>';
+  return html;
+}
+
+/* ---------- HISTORY ---------- */
+function vHistory() {
+  var html = header('History'), past = S.sessions.filter(function (s) { return s.ended; }).slice().reverse();
+  if (!past.length) return html + '<div class="card empty"><div class="big">🕰️</div><h3>No finished game nights</h3><p>When you end a game night it will be saved here.</p></div>';
+  html += '<div class="card" style="padding:4px 16px">' + past.map(function (s) {
+    var t = totals(s), best = s.players.slice().sort(function (a, b) { return t[b.id] - t[a.id]; })[0];
+    return '<button class="hb-row" data-action="open-hist" data-id="' + s.id + '"><span class="h-emoji" style="background:var(--soft)">🀄</span><span style="flex:1;min-width:0"><b>' + dstr(s.date) + '</b><span class="small muted" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(s.players.map(function (p) { return p.name; }).join(', ')) + ' · ' + s.games.length + ' hands</span></span><span class="small" style="font-weight:800;flex:none">👑 ' + esc(best.name) + '</span></button>';
+  }).join('') + '</div>';
+  return html;
+}
+
+/* ---------- SETTINGS ---------- */
+function vSettings() {
+  var html = header('Settings');
+  html += '<h2>Playing for money</h2><div class="switch' + (S.settings.useMoney ? ' on' : '') + '" data-action="toggle-money"><span><b>Show money</b><br><span class="small muted">Convert points to dollars</span></span><span class="tg"></span></div>';
+  if (S.settings.useMoney) html += '<label class="fl">Default value per point</label><div class="chips" style="margin:0 -2px;flex-wrap:wrap">' + [0.01, 0.02, 0.05, 0.10].map(function (v) { return '<button class="chip' + (S.settings.stake === v ? ' on' : '') + '" data-action="stake" data-v="' + v + '">' + (v < 1 ? Math.round(v * 100) + '¢' : '$' + v) + '</button>'; }).join('') + '</div><div class="hint">1¢ per point is the classic table stake (a 25-point hand = 25¢).</div>';
+  html += '<h2>Theme</h2><div class="themes">' + Object.keys(THEMES).map(function (k) { var t = THEMES[k].v; return '<button class="theme' + (S.settings.theme === k ? ' on' : '') + '" data-action="theme" data-v="' + k + '"><div class="tp"><i style="background:' + t.bg + '"></i><i style="background:' + t.soft + '"></i><i style="background:' + t.accent + '"></i></div>' + THEMES[k].name + '</button>'; }).join('') + '</div>';
+  html += '<h2>Card sections</h2><div class="card"><div class="small">Rename sections to match the card you play with each year.</div><button class="btn ghost" data-action="edit-sections">Edit sections</button></div>';
+  html += '<h2>Backup &amp; restore</h2><div class="card"><div class="small">Your games are saved only on this device. Save a backup before changing phones.</div><div class="btn-row"><button class="btn" data-action="export">⬇️ Backup</button><button class="btn ghost" data-action="import">⬆️ Restore</button></div></div>';
+  html += '<h2>App</h2><div class="card">';
+  if (isStandalone()) html += '<div class="small">✅ Installed — works fully offline.</div>';
+  else if (deferredPrompt) html += '<button class="btn" data-action="install">📲 Install app</button>';
+  else if (isIOS) html += '<div class="small"><b>Install on iPhone / iPad</b></div><ol class="steps"><li>Open this page in <b>Safari</b></li><li>Tap <b>Share</b></li><li>Choose <b>Add to Home Screen</b></li></ol>';
+  else html += '<div class="small"><b>Install on Android / tablet</b></div><ol class="steps"><li>Open the browser menu (⋮)</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li></ol>';
+  html += '</div><button class="btn danger" data-action="reset" style="margin-top:22px">Erase all data</button>';
+  html += '<p class="center small muted" style="margin-top:22px">Sigmagel Mahjong Tracker · v1.0<br>Scoring helper for American-style mahjong. Not affiliated with the National Mah Jongg League.<br>Always check hands against your own official card.</p>';
+  return html;
+}
+
+var VIEWS = { play: vPlay, card: vCard, stats: vStats, history: vHistory, settings: vSettings };
+function render() {
+  applyTheme();
+  var navs = document.querySelectorAll('#nav button');
+  for (var i = 0; i < navs.length; i++) navs[i].classList.toggle('on', navs[i].dataset.tab === tab);
+  view.innerHTML = VIEWS[tab]();
+}
+
+/* ---------- sheets ---------- */
+var wrap = $('#sheetWrap'), body = $('#sheetBody');
+function showSheet() { wrap.hidden = false; document.body.style.overflow = 'hidden'; requestAnimationFrame(function () { requestAnimationFrame(function () { wrap.classList.add('open'); }); }); }
+function closeSheet() { wrap.classList.remove('open'); document.body.style.overflow = ''; sheetMode = null; setTimeout(function () { if (!sheetMode) { wrap.hidden = true; body.innerHTML = ''; } }, 280); }
+function renderSheet() { var f = { setup: sSetup, record: sRecord, settle: sSettle, confirm: sConfirm, sections: sSections, hist: sHist }[sheetMode]; if (!f) return; var st = wrap.querySelector('.sheet').scrollTop; body.innerHTML = f(); wrap.querySelector('.sheet').scrollTop = st; }
+function openSheet(m) { sheetMode = m; renderSheet(); wrap.querySelector('.sheet').scrollTop = 0; showSheet(); }
+function closeBtn() { return '<button class="icon-btn" data-action="close-sheet" aria-label="Close">×</button>'; }
+
+function sSetup() {
+  var html = '<div class="sheet-head"><h3>New game night</h3>' + closeBtn() + '</div>';
+  html += '<label class="fl">Players</label><div class="seg" style="margin-bottom:12px"><button class="' + (setup.names.length === 3 ? 'on' : '') + '" data-action="setup-n" data-v="3">3 players</button><button class="' + (setup.names.length === 4 ? 'on' : '') + '" data-action="setup-n" data-v="4">4 players</button></div>';
+  html += setup.names.map(function (n, i) { return '<div class="player-in"><span class="dot" style="background:' + PCOL[i] + '"></span><input class="in" data-input="setup-name" data-i="' + i + '" maxlength="16" placeholder="Player ' + (i + 1) + (i === 0 ? ' (East / dealer first)' : '') + '" value="' + esc(n) + '"></div>'; }).join('');
+  if (S.settings.names.length) html += '<div class="chips" style="margin:4px -2px 0;flex-wrap:wrap">' + S.settings.names.slice(0, 12).map(function (n) { return '<button class="chip" data-action="setup-quick" data-v="' + esc(n) + '">+ ' + esc(n) + '</button>'; }).join('') + '</div><div class="hint">Tap a name to fill the next empty spot.</div>';
+  if (S.settings.useMoney) html += '<label class="fl">Value per point</label><div class="chips" style="margin:0 -2px;flex-wrap:wrap">' + [0, 0.01, 0.02, 0.05, 0.10].map(function (v) { return '<button class="chip' + (setup.stake === v ? ' on' : '') + '" data-action="setup-stake" data-v="' + v + '">' + (v === 0 ? 'Points only' : Math.round(v * 100) + '¢') + '</button>'; }).join('') + '</div>';
+  html += '<button class="btn" data-action="start-session" style="margin-top:22px">Start playing 🀄</button>';
+  return html;
+}
+function sRecord() {
+  var sess = active(), r = rec;
+  var html = '<div class="sheet-head"><h3>Record a hand</h3>' + closeBtn() + '</div>';
+  html += '<div class="seg"><button class="' + (r.how !== 'wall' ? 'on' : '') + '" data-action="rec-how" data-v="discard">Someone won</button><button class="' + (r.how === 'wall' ? 'on' : '') + '" data-action="rec-how" data-v="wall">Wall game</button></div>';
+  if (r.how !== 'wall') {
+    html += '<label class="fl">Who won?</label><div class="chips" style="margin:0 -2px;flex-wrap:wrap">' + sess.players.map(function (p) { return '<button class="chip' + (r.winner === p.id ? ' on' : '') + '" data-action="rec-winner" data-v="' + p.id + '">' + esc(p.name) + '</button>'; }).join('') + '</div>';
+    html += '<label class="fl">Hand value (from your card)</label><div class="vals">' + VALUES.map(function (v) { return '<button class="' + (r.value === v ? 'on' : '') + '" data-action="rec-value" data-v="' + v + '">' + v + '</button>'; }).join('') + '</div>' +
+      '<div class="row" style="margin-top:8px"><span class="small muted" style="flex:none">Other value:</span><input class="in" type="number" inputmode="numeric" min="1" max="500" data-input="rec-value" style="padding:10px 12px;width:110px" value="' + (VALUES.indexOf(r.value) < 0 && r.value ? r.value : '') + '"></div>';
+    html += '<label class="fl">How did they win?</label><div class="seg"><button class="' + (r.how === 'discard' ? 'on' : '') + '" data-action="rec-how" data-v="discard">From a discard</button><button class="' + (r.how === 'self' ? 'on' : '') + '" data-action="rec-how" data-v="self">Self-picked</button></div>';
+    if (r.how === 'discard') html += '<label class="fl">Who threw the tile?</label><div class="chips" style="margin:0 -2px;flex-wrap:wrap">' + sess.players.filter(function (p) { return p.id !== r.winner; }).map(function (p) { return '<button class="chip' + (r.discarder === p.id ? ' on' : '') + '" data-action="rec-disc" data-v="' + p.id + '">' + esc(p.name) + '</button>'; }).join('') + '</div>';
+    html += '<div class="switch' + (r.jokerless ? ' on' : '') + '" data-action="rec-jl"><span><b>Jokerless</b><br><span class="small muted">No jokers used (not Singles &amp; Pairs) — doubles payment</span></span><span class="tg"></span></div>';
+    html += '<label class="fl">Card section (optional)</label><div class="chips" style="margin:0 -2px;flex-wrap:wrap">' + S.sections.map(function (s) { return '<button class="chip' + (r.section === s.id ? ' on' : '') + '" data-action="rec-sec" data-v="' + s.id + '">' + esc(s.name) + '</button>'; }).join('') + '</div>';
+  }
+  var valid = r.how === 'wall' || (r.winner && r.value > 0 && (r.how === 'self' || (r.discarder && r.discarder !== r.winner)));
+  if (valid && r.how !== 'wall') {
+    var pay = computePay(sess, r), useM = S.settings.useMoney && sess.stake > 0;
+    html += '<div class="preview"><b>Payout</b>' + sess.players.map(function (p) { var v = pay[p.id]; return '<div class="pr"><span>' + esc(p.name) + '</span><span class="' + (v > 0 ? 'pos' : 'neg') + '" style="font-weight:800">' + sign(v) + (useM ? ' (' + money(v, sess.stake) + ')' : '') + '</span></div>'; }).join('') + '</div>';
+  }
+  html += '<button class="btn" data-action="save-game" style="margin-top:18px' + (valid ? '' : ';opacity:.45') + '"' + (valid ? '' : ' disabled') + '>Save hand</button>';
+  return html;
+}
+function sSettle() {
+  var sess = sheetMode === 'hist' ? null : active(); return settleHtml(sess, true);
+}
+function settleHtml(sess, live) {
+  var tr = settle(sess), useM = S.settings.useMoney && sess.stake > 0;
+  var html = '<div class="sheet-head"><h3>Settle up</h3>' + closeBtn() + '</div>' + scoreboard(sess, useM);
+  html += '<h2>Who pays whom</h2><div class="card" style="padding:4px 16px">' + (tr.length ? tr.map(function (t) { return '<div class="transfer"><b style="color:' + pcol(sess, t.from) + '">' + esc(pname(sess, t.from)) + '</b> pays <b style="color:' + pcol(sess, t.to) + '">' + esc(pname(sess, t.to)) + '</b><span class="amt">' + (useM ? money(t.pts, sess.stake) : t.pts + ' pts') + '</span></div>'; }).join('') : '<div class="transfer muted">Everyone is even — nobody pays.</div>') + '</div>';
+  html += '<button class="btn ghost" data-action="copy-summary" data-id="' + sess.id + '">📋 Copy summary</button>';
+  if (live) html += '<button class="btn" data-action="end-session">End game night</button>';
+  return html;
+}
+function sHist() {
+  var sess = S.sessions.filter(function (s) { return s.id === histView; })[0]; if (!sess) return '';
+  var html = settleHtml(sess, false).replace('<h3>Settle up</h3>', '<h3>' + dstr(sess.date) + '</h3>');
+  html += '<h2>Hands</h2><div class="card" style="padding:4px 16px">' + (sess.games.length ? sess.games.map(function (g, i) { return gameLine(sess, g, i + 1); }).join('') : '<div class="game muted">No hands recorded</div>') + '</div>';
+  html += '<button class="btn danger" data-action="del-session" data-id="' + sess.id + '">Delete this game night</button>';
+  return html;
+}
+function askConfirm(title, msg, ok, cb) { confirmData = { title: title, msg: msg, ok: ok, cb: cb }; openSheet('confirm'); }
+function sConfirm() { var c = confirmData; return '<div class="center" style="padding:10px 4px"><h3 style="margin:6px 0 8px">' + c.title + '</h3><p class="muted">' + c.msg + '</p><button class="btn red" data-action="confirm-ok">' + c.ok + '</button><button class="btn ghost" data-action="close-sheet">Cancel</button></div>'; }
+function sSections() {
+  var html = '<div class="sheet-head"><h3>Card sections</h3>' + closeBtn() + '</div><p class="small muted">Match these to the sections on your card. Add notes about the hands you are learning — they are only for you.</p>';
+  html += secEdit.map(function (s, i) { return '<div class="card" style="padding:10px;margin-bottom:8px"><div class="edit-item" style="margin:0"><input class="in" data-input="sec-name" data-i="' + i + '" maxlength="28" value="' + esc(s.name) + '"><button class="sm-btn" data-action="sec-del" data-i="' + i + '" style="padding:12px 14px" aria-label="Remove">×</button></div><textarea class="in" data-input="sec-note" data-i="' + i + '" placeholder="My notes (optional)" style="min-height:56px;margin-top:8px">' + esc(s.note || '') + '</textarea></div>'; }).join('');
+  html += '<button class="btn ghost" data-action="sec-add">+ Add section</button><button class="btn" data-action="sec-save" style="margin-top:18px">Save</button>';
+  return html;
+}
+
+/* ---------- files ---------- */
+function plainDownload(name, blob) { var url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 5000); }
+function exportData() {
+  var text = JSON.stringify({ app: 'sigmagel-mahjong', version: 1, exported: new Date().toISOString(), data: S }, null, 1);
+  var name = 'sigmagel-mahjong-backup-' + new Date().toISOString().slice(0, 10) + '.json', blob = new Blob([text], { type: 'application/json' });
+  try { var file = new File([blob], name, { type: 'application/json' }); if ((isIOS || /Android/i.test(navigator.userAgent)) && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: name }).catch(function (e) { if (e && e.name !== 'AbortError') plainDownload(name, blob); }); return; } } catch (e) {}
+  plainDownload(name, blob);
+}
+$('#importFile').addEventListener('change', function (e) {
+  var file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
+  var rd = new FileReader(); rd.onload = function () {
+    try { var j = JSON.parse(rd.result), d = j && j.data ? j.data : j; if (!d || !Array.isArray(d.sessions)) throw 0;
+      askConfirm('Restore this backup?', 'This replaces all games on this device.', 'Restore', function () { localStorage.setItem(KEY, JSON.stringify(d)); S = load(); render(); toast('Backup restored ✅'); });
+    } catch (err) { toast('That file is not a Sigmagel Mahjong backup'); }
+  }; rd.readAsText(file);
+});
+function summaryText(sess) {
+  var t = totals(sess), useM = S.settings.useMoney && sess.stake > 0;
+  var lines = ['🀄 Mahjong — ' + dstr(sess.date) + ' (' + sess.games.length + ' hands)'];
+  sess.players.slice().sort(function (a, b) { return t[b.id] - t[a.id]; }).forEach(function (p) { lines.push(p.name + ': ' + sign(t[p.id]) + ' pts' + (useM ? ' (' + money(t[p.id], sess.stake) + ')' : '')); });
+  var tr = settle(sess); if (tr.length) { lines.push(''); tr.forEach(function (x) { lines.push(pname(sess, x.from) + ' → ' + pname(sess, x.to) + ': ' + (useM ? money(x.pts, sess.stake) : x.pts + ' pts')); }); }
+  return lines.join('\n');
+}
+
+/* ---------- feedback ---------- */
+var toastT;
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2400); }
+function buzz() { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} }
+function celebrate() { var cols = PCOL.concat(['#F2C94C']); for (var i = 0; i < 36; i++) { var c = document.createElement('i'); c.className = 'confetti'; c.style.left = Math.random() * 100 + 'vw'; c.style.background = cols[i % cols.length]; c.style.animationDelay = Math.random() * .4 + 's'; c.style.animationDuration = 1.3 + Math.random() * .9 + 's'; document.body.appendChild(c); setTimeout(function (el) { return function () { el.remove(); }; }(c), 2600); } }
+
+/* ---------- actions ---------- */
+function newSetup(names) { setup = { names: names || ['', '', '', ''], stake: S.settings.useMoney ? S.settings.stake : 0 }; openSheet('setup'); }
+function endSession() {
+  var sess = active(); if (!sess) return;
+  askConfirm('End this game night?', sess.games.length ? 'Scores are saved to History. You can still view the settle-up there.' : 'No hands were recorded, so this game night will be discarded.', 'End game night', function () {
+    if (!sess.games.length) S.sessions = S.sessions.filter(function (s) { return s.id !== sess.id; }); else sess.ended = true;
+    S.activeId = null; save(); render();
+    if (sess.games.length) { var t = totals(sess), w = sess.players.slice().sort(function (a, b) { return t[b.id] - t[a.id]; })[0]; celebrate(); toast('👑 ' + w.name + ' wins the night!'); }
+  });
+}
+var ACT = {
+  tab: function (el) { tab = el.dataset.tab; window.scrollTo(0, 0); render(); },
+  'close-sheet': closeSheet,
+  'new-session': function () { newSetup(); },
+  rematch: function () { var last = S.sessions.filter(function (s) { return s.ended; }).slice(-1)[0]; newSetup(last.players.map(function (p) { return p.name; })); },
+  'setup-n': function (el) { var n = +el.dataset.v; while (setup.names.length < n) setup.names.push(''); setup.names = setup.names.slice(0, n); renderSheet(); },
+  'setup-quick': function (el) { var v = el.dataset.v; if (setup.names.indexOf(v) > -1) return; var i = setup.names.findIndex(function (n) { return !n.trim(); }); if (i < 0) return toast('All spots are filled'); setup.names[i] = v; renderSheet(); },
+  'setup-stake': function (el) { setup.stake = +el.dataset.v; renderSheet(); },
+  'start-session': function () {
+    var names = setup.names.map(function (n) { return n.trim(); });
+    if (names.some(function (n) { return !n; })) return toast('Please enter every player’s name');
+    var low = names.map(function (n) { return n.toLowerCase(); }); if (low.some(function (n, i) { return low.indexOf(n) !== i; })) return toast('Each player needs a different name');
+    var sess = { id: 'g' + uid(), date: Date.now(), players: names.map(function (n) { return { id: 'p' + uid(), name: n }; }), stake: setup.stake, games: [], ended: false };
+    S.sessions.push(sess); S.activeId = sess.id;
+    names.forEach(function (n) { S.settings.names = [n].concat(S.settings.names.filter(function (x) { return x.toLowerCase() !== n.toLowerCase(); })); });
+    S.settings.names = S.settings.names.slice(0, 20); save(); closeSheet(); tab = 'play'; render(); toast('Good luck! 🀄');
+  },
+  record: function () { rec = { how: 'discard', winner: null, discarder: null, value: 25, jokerless: false, section: null }; openSheet('record'); },
+  'rec-how': function (el) { rec.how = el.dataset.v; renderSheet(); },
+  'rec-winner': function (el) { rec.winner = el.dataset.v; if (rec.discarder === rec.winner) rec.discarder = null; renderSheet(); },
+  'rec-disc': function (el) { rec.discarder = el.dataset.v; renderSheet(); },
+  'rec-value': function (el) { rec.value = +el.dataset.v; renderSheet(); },
+  'rec-jl': function () { rec.jokerless = !rec.jokerless; renderSheet(); },
+  'rec-sec': function (el) { rec.section = rec.section === el.dataset.v ? null : el.dataset.v; renderSheet(); },
+  'save-game': function () {
+    var sess = active(), r = rec; if (!sess) return;
+    var g = { id: 'h' + uid(), ts: Date.now(), how: r.how, winner: r.how === 'wall' ? null : r.winner, discarder: r.how === 'discard' ? r.discarder : null, value: r.how === 'wall' ? 0 : r.value, jokerless: r.how === 'wall' ? false : r.jokerless, section: r.how === 'wall' ? null : r.section };
+    g.pay = computePay(sess, g); sess.games.push(g); save(); closeSheet(); render(); buzz();
+    if (g.how !== 'wall') { if (g.jokerless || g.how === 'self') celebrate(); toast('🀄 ' + pname(sess, g.winner) + ' +' + g.pay[g.winner]); } else toast('Wall game recorded');
+  },
+  'del-game': function (el) { var sess = active(), id = el.dataset.id; askConfirm('Delete this hand?', 'The payout for this hand will be removed from the scores.', 'Delete', function () { sess.games = sess.games.filter(function (g) { return g.id !== id; }); save(); render(); }); },
+  settle: function () { openSheet('settle'); },
+  'end-session': endSession,
+  'copy-summary': function (el) { var sess = S.sessions.filter(function (s) { return s.id === el.dataset.id; })[0]; var txt = summaryText(sess);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast('Summary copied — paste it in your group chat'); }, function () { toast('Could not copy'); });
+    else toast('Copy is not supported on this device'); },
+  'open-hist': function (el) { histView = el.dataset.id; openSheet('hist'); },
+  'del-session': function (el) { var id = el.dataset.id; askConfirm('Delete this game night?', 'Its scores will be removed from History and Stats. This can’t be undone.', 'Delete', function () { S.sessions = S.sessions.filter(function (s) { return s.id !== id; }); save(); render(); }); },
+  'confirm-ok': function () { var cb = confirmData && confirmData.cb; closeSheet(); if (cb) setTimeout(cb, 50); },
+  'edit-sections': function () { secEdit = S.sections.map(function (s) { return { id: s.id, name: s.name, note: s.note || '' }; }); openSheet('sections'); },
+  'sec-del': function (el) { secEdit.splice(+el.dataset.i, 1); renderSheet(); },
+  'sec-add': function () { secEdit.push({ id: 's' + uid(), name: '', note: '' }); renderSheet(); },
+  'sec-save': function () { S.sections = secEdit.filter(function (s) { return s.name.trim(); }).map(function (s) { return { id: s.id, name: s.name.trim(), note: s.note }; }); save(); closeSheet(); render(); toast('Sections saved'); },
+  'stats-year': function (el) { statsYear = el.dataset.v; render(); },
+  'toggle-money': function () { S.settings.useMoney = !S.settings.useMoney; save(); render(); },
+  stake: function (el) { S.settings.stake = +el.dataset.v; save(); render(); },
+  theme: function (el) { S.settings.theme = el.dataset.v; save(); render(); },
+  export: exportData,
+  import: function () { $('#importFile').click(); },
+  reset: function () { askConfirm('Erase all data?', 'All game nights, stats and settings on this device will be deleted. Save a backup first if you might want them.', 'Erase everything', function () { S = defaults(); save(); tab = 'play'; render(); }); },
+  install: function () { if (!deferredPrompt) return; deferredPrompt.prompt(); deferredPrompt.userChoice.finally(function () { deferredPrompt = null; render(); }); },
+  'hide-install': function () { S.settings.installHintHidden = true; save(); render(); }
+};
+document.addEventListener('click', function (e) { var el = e.target.closest('[data-action]'); if (!el || el.disabled) return; var fn = ACT[el.dataset.action]; if (fn) fn(el, e); });
+document.addEventListener('input', function (e) {
+  var el = e.target, k = el.dataset.input; if (!k) return;
+  if (k === 'setup-name') setup.names[+el.dataset.i] = el.value;
+  else if (k === 'rec-value') { var v = parseInt(el.value, 10); if (v > 0) { rec.value = v; var on = body.querySelector('.vals .on'); if (on) on.classList.remove('on'); } }
+  else if (k === 'sec-name') secEdit[+el.dataset.i].name = el.value;
+  else if (k === 'sec-note') secEdit[+el.dataset.i].note = el.value;
+});
+document.addEventListener('change', function (e) { if (e.target.dataset.input === 'rec-value') renderSheet(); });
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredPrompt = e; render(); });
+window.addEventListener('appinstalled', function () { deferredPrompt = null; toast('Installed 🎉'); render(); });
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+render();
+})();
+</script>
+</body>
+</html>
